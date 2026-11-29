@@ -451,7 +451,7 @@ it was made on is taken all the same — and:
 |---|---|
 | a base | its `writer` is `O` |
 | an edit by `O` | always |
-| an edit by anyone else | its `writer` is an editor's `M` in its parent's roster, its patches do not touch `pln:roster`, and the state it leaves keeps the title `main.journal` gives (`; book-title-p:`) and `settings.json`'s `order` and `businessDayTurn` as they were |
+| an edit by anyone else | its `writer` is an editor's `M` in its parent's roster, its patches do not touch `pln:roster`, and the state it leaves keeps the title `main.journal` gives (`; book-title-p:`) as it was |
 | a merge with an empty `writer` | it is the merge its parents come to (§5.3), worked out again |
 | a merge a person settled | its `writer` is `O`; or an editor's `M` in its first parent's roster, and the roster it leaves is its parents' merged key by key from their merge base |
 
