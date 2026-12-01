@@ -391,6 +391,13 @@ that one author's devices never write one address.
   parent of a change it holds, sends it to read the line again from the
   earliest `base.created_at` named, less 3,600 seconds: a change is known by
   its `ChangeId`, which is no event id to ask for.
+- What is still lacking once the line was read again is said in the device's
+  tip, in `lacks`: up to 100 `ChangeId`s, the key left out where there are
+  none. A reader that does not know the key reads past it.
+- A device that finds in another's tip a change it holds sends it again, as a
+  new event made now and sealed and signed afresh, where the change's `writer`
+  is its own key or is empty; each change once for as long as its page is
+  open. The one that lacked it writes its tip without it once it has come.
 - Any device holding a signed event may send it again, so what a relay lost
   comes back from whoever has it.
 
