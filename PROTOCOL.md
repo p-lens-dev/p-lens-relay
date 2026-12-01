@@ -349,8 +349,18 @@ digest, so that a write the line missed (§1.1) is never lost.
 ### 5.3 Merging
 
 Two heads are merged three ways, from their merge base: the common ancestor
-that is no ancestor of another common ancestor; where there are several, the
-one furthest from the line's first base, then the lowest `ChangeId`.
+that is no ancestor of another common ancestor. Where there are several, they
+are merged first, lowest `ChangeId` first, each from its own merge base with
+what those before it came to, found the same way; a file that will not merge
+there is as it stands in that merge base. What they come to is what the heads
+are merged from, and is no change of its own. Merged from one of several
+alone, what both heads had of another would be kept twice.
+
+Heads beside each other are merged once nothing new has come for a time drawn
+between 3 and 6 seconds each time, or once they have stood so for 30: merged
+as each change comes, devices writing at once over a slow link merge each
+other's merges without end. What a device wrote itself, and a head that
+descends from its own, waits for none of it.
 
 | File | How |
 |---|---|
@@ -459,8 +469,8 @@ it was made on is taken all the same — and:
 | a base | its `writer` is `O` |
 | an edit by `O` | always |
 | an edit by anyone else | its `writer` is an editor's `M` in its parent's roster, its patches do not touch `pln:roster`, and the state it leaves keeps the title `main.journal` gives (`; book-title-p:`) as it was |
-| a merge with an empty `writer` | it is the merge its parents come to (§5.3), worked out again |
-| a merge a person settled | its `writer` is `O`; or an editor's `M` in its first parent's roster, and the roster it leaves is its parents' merged key by key from their merge base |
+| a merge with an empty `writer` | it is the merge its parents come to (§5.3), worked out again; or the one they come to from the one merge base of several furthest from the line's first base, then of the lowest `ChangeId`, as an earlier version merged them |
+| a merge a person settled | its `writer` is `O`; or an editor's `M` in its first parent's roster, and the roster it leaves is its parents' merged key by key from their merge base, by either rule |
 
 A change not taken is held but never a head, and so is every change made on
 one. A line not shared with anyone has no roster: every change on it is `O`'s,
