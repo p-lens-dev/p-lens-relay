@@ -17,6 +17,7 @@ packages/
   gate/         what makes a relay a P-Lens relay
   relay/        the P-Lens relay over SQLite, wherever it runs
   issuer/       the ticket issuer over SQLite, wherever it runs
+  push/         a huddle's pushes sent on to the push services, keeping nothing
   tickets/      the blind tickets of PROTOCOL.md §9.2
   sql/          the SQLite port the relay and the issuer keep their data by
   reference/    the reference implementation of PLN-1's keys and seal, with its test vectors

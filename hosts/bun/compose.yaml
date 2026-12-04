@@ -19,6 +19,8 @@ services:
       RELAY_DESCRIPTION: ${RELAY_DESCRIPTION:-}
       ISSUER_URL: ${ISSUER_URL:-}
       ISSUER_PUBLIC_KEY: ${ISSUER_PUBLIC_KEY:-}
+      PUSH_PRIVATE_KEY: ${PUSH_PRIVATE_KEY:-}
+      PUSH_CONTACT: ${PUSH_CONTACT:-}
       PORT: "7780"
     volumes:
       - relay-data:/data

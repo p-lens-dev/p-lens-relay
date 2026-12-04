@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@p-lens-relay/issuer": "workspace:*",
+    "@p-lens-relay/push": "workspace:*",
     "@p-lens-relay/relay": "workspace:*",
     "@p-lens-relay/sql": "workspace:*"
   },

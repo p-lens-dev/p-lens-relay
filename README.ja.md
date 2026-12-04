@@ -17,6 +17,7 @@ packages/
   gate/         リレーを P-Lens のリレーにする部分
   relay/        SQLite の上の P-Lens リレー。どこで動かしても同じ
   issuer/       SQLite の上のチケット発行所。どこで動かしても同じ
+  push/         ノリ打ちのプッシュを各プッシュサービスへ中継する。何も保存しない
   tickets/      PROTOCOL.md §9.2 のブラインドチケット
   sql/          リレーと発行所がデータを保つための SQLite のポート
   reference/    PLN-1 の鍵と封印の参照実装と、そのテストベクタ

@@ -1,3 +1,4 @@
+import { pushesOf } from "@p-lens-relay/push"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -32,7 +33,7 @@ const freshDirectory = (): string => {
 }
 
 const started = (dataDirectory: string, entitlement = "open"): RunningRelay => {
-  const relay = serveRelay({ port: 0, hostname: "127.0.0.1", dataDirectory, settings: settings({ ENTITLEMENT: entitlement }), warn: () => undefined })
+  const relay = serveRelay({ port: 0, hostname: "127.0.0.1", dataDirectory, settings: settings({ ENTITLEMENT: entitlement }), pushes: pushesOf({}), warn: () => undefined })
   held.relays.push(relay)
   return relay
 }

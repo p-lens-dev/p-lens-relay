@@ -11,6 +11,13 @@
   // before payment, holding every line to fixed caps; "gated" for one taking
   // payment, which needs ISSUER_URL (the issuer's https:// address, told to
   // clients by NIP-11) and ISSUER_PUBLIC_KEY (from tickets' make-key).
+  //
+  // A huddle's pushes (PROTOCOL.md §8.1) are sent at /push/ where the relay
+  // holds a key and a contact; without them it sends none:
+  //
+  //   bun --cwd=packages/push run make-key
+  //   bunx wrangler secret put PUSH_PRIVATE_KEY --config wrangler.relay.production.jsonc
+  //   bunx wrangler secret put PUSH_CONTACT --config wrangler.relay.production.jsonc   # mailto:… or https://…
   "name": "p-lens-relay",
   "main": "src/relay/worker.ts",
   "compatibility_date": "2026-09-01",

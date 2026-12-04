@@ -1,5 +1,6 @@
 import { mkdirSync, readdirSync } from "node:fs"
 import { join } from "node:path"
+import { isPushRequest, respondToPush, type Pushes } from "@p-lens-relay/push"
 import { bucketOf, frontOf, HELD_IN_PROCESS, leave, prune, PRUNING_SECONDS, receive, wake, type Bucket, type Outgoing, type Settings } from "@p-lens-relay/relay"
 import type { Server, ServerWebSocket } from "bun"
 import { sqliteFile, type SqliteFile } from "./sqlite"
@@ -12,12 +13,13 @@ type Socket = ServerWebSocket<Carried>
 /** A bucket as this process holds it: its file, and the sockets on it by their ids. */
 type Held = { readonly bucket: Bucket; readonly file: SqliteFile; readonly sockets: Map<string, Socket> }
 
-/** How the relay is run: where it listens, where its buckets are kept, how it is set, and where a warning goes. */
+/** How the relay is run: where it listens, where its buckets are kept, how it is set, its pushes, and where a warning goes. */
 export type RelayOptions = {
   readonly port: number
   readonly hostname: string
   readonly dataDirectory: string
   readonly settings: Settings
+  readonly pushes: Pushes
   readonly warn: (text: string) => void
 }
 
@@ -60,6 +62,7 @@ export const serveRelay = (options: RelayOptions): RunningRelay => {
     port: options.port,
     hostname: options.hostname,
     fetch: (request, served) => {
+      if (isPushRequest(request)) return respondToPush(options.pushes, request, Date.now(), (url, init) => fetch(url, init))
       const front = frontOf(request, options.settings)
       if (front.type === "answer") return front.response
       return served.upgrade(request, { data: { label: front.label, id: newSocketId() } }) ? undefined : new Response("expected a WebSocket", { status: 426 })

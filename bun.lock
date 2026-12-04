@@ -9,6 +9,7 @@
       "name": "@p-lens-relay/bun",
       "dependencies": {
         "@p-lens-relay/issuer": "workspace:*",
+        "@p-lens-relay/push": "workspace:*",
         "@p-lens-relay/relay": "workspace:*",
         "@p-lens-relay/sql": "workspace:*",
       },
@@ -23,6 +24,7 @@
       "name": "@p-lens-relay/cloudflare",
       "dependencies": {
         "@p-lens-relay/issuer": "workspace:*",
+        "@p-lens-relay/push": "workspace:*",
         "@p-lens-relay/relay": "workspace:*",
         "@p-lens-relay/sql": "workspace:*",
       },
@@ -60,6 +62,13 @@
         "@p-lens-relay/sql": "workspace:*",
         "@p-lens-relay/tickets": "workspace:*",
       },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "typescript": "^7.0.2",
+      },
+    },
+    "packages/push": {
+      "name": "@p-lens-relay/push",
       "devDependencies": {
         "@types/bun": "^1.4.4",
         "typescript": "^7.0.2",
@@ -280,6 +289,8 @@
     "@p-lens-relay/gate": ["@p-lens-relay/gate@workspace:packages/gate"],
 
     "@p-lens-relay/issuer": ["@p-lens-relay/issuer@workspace:packages/issuer"],
+
+    "@p-lens-relay/push": ["@p-lens-relay/push@workspace:packages/push"],
 
     "@p-lens-relay/reference": ["@p-lens-relay/reference@workspace:packages/reference"],
 

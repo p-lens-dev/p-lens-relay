@@ -1,3 +1,4 @@
+import { pushesOf } from "@p-lens-relay/push"
 import { settingsErrorText, settingsOf } from "@p-lens-relay/relay"
 import { environmentOf } from "./environment"
 import { serveRelay } from "./relay-server"
@@ -14,6 +15,7 @@ const relay = serveRelay({
   hostname: environment.BIND_ADDRESS ?? "0.0.0.0",
   dataDirectory: environment.DATA_DIR ?? "data",
   settings: settings.value,
+  pushes: pushesOf(environment),
   warn: (text) => console.error(text),
 })
 

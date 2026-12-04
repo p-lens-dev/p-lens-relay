@@ -80,6 +80,7 @@ Readable by the operator, by design:
 | how many people a book is shared with or sends to, and how many are in a huddle | the access list; a huddle's distinct authors |
 | which product, cap and month a book or huddle is paid for | a redeemed ticket's public information (§9) |
 | the network address and timing of every connection | the transport |
+| in a huddle where someone is told of wins, that someone won, and when, to the second, and how many times: the operator, and the push services | a push's timing (§8.1) |
 
 Readable by nobody, the operator included: which payment paid for which book or
 huddle. Tickets are blind (§9).
@@ -666,6 +667,33 @@ book, and senders read nothing of each other.
   keep-alive is sent.
 - Totals and settling are computed on each device from the same states and
   are never written.
+
+### 8.1 Pushes
+
+A member is told of the others' wins while their page is out of sight, by
+Web Push (RFC 8030), sealed for their device (RFC 8291) and sent on by the
+relay their build names, at its `/push` address, signed by a VAPID key
+(RFC 8292) it holds and nothing else.
+
+- A relay answers `GET /push/key` with `{ "key": <the VAPID public key,
+  base64url> }`, and `POST /push/send` with `{ "endpoint": <a
+  subscription's endpoint>, "push": <the sealed push, base64url> }` by
+  sending the push on to that endpoint, signed, for 300 seconds' keeping;
+  it answers 204 where it was taken, 410 where the subscription is gone,
+  and 503 where it holds no key. It sends to known push services alone,
+  and keeps nothing.
+- A member's device, where notifications are allowed and its person has
+  not stopped them, subscribes on joining and writes at
+  `address(h, "push")` the subscription — `endpoint`, `p256dh`, `auth` —
+  the relay's push address (`via`), and whether the device is shown to an
+  audience (`veiled`). Stopping is unsubscribing: nothing is written.
+- A member whose own play has just won a jackpot or a bonus sends each
+  other member's latest push address that has not left a push sealed for
+  it, naming who and what was won, or, to a veiled one, only that someone
+  in the huddle won. One answered 410 is let go of.
+- The push's content is readable by nobody but its device. That a push was
+  sent, and when, is readable by the relay and the push service, and is a
+  win: §1.2 lists it.
 
 ## 9. The official relay's gate
 
