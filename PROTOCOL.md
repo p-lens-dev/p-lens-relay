@@ -682,8 +682,7 @@ relay their build names, at its `/push` address, signed by a VAPID key
   it answers 204 where it was taken, 410 where the subscription is gone,
   and 503 where it holds no key. It sends to known push services alone,
   and keeps nothing.
-- A member's device, where notifications are allowed and its person has
-  not stopped them, subscribes on joining and writes at
+- A member who asks for it subscribes, and their device writes at
   `address(h, "push")` the subscription — `endpoint`, `p256dh`, `auth` —
   the relay's push address (`via`), and whether the device is shown to an
   audience (`veiled`). Stopping is unsubscribing: nothing is written.
