@@ -918,8 +918,8 @@ shell over it.
 A program a person talks to — an AI, in whatever app they talk to it — posts
 tallies (収支) to a postbox, and the device that opened the postbox records
 them into the book it opened it for. The program is a stranger to the book:
-it can add a tally, and can read, change and take back nothing, what it
-posted itself included.
+it can add a tally and set right one it added, and can read and take back
+nothing, what it posted itself included.
 
 ### 13.1 Opening and closing one
 
@@ -975,13 +975,34 @@ forgotten once it is answered.
 - Savings, rates and theoretical values have no field. A play that drew on
   savings is recorded by hand.
 
-### 13.3 Posting
+### 13.3 A correction (4739)
+
+A tally posted before is set right by another event, made, sealed and
+expiring as a posting is. A relay cannot tell the two apart. Its content is
+told from a posting's by `corrects`, and has:
+
+| Field | Holds | |
+|---|---|---|
+| `correctionId` | a UUIDv7 in its canonical form, the correction's own id | always |
+| `corrects` | the `playId` the tally was posted under | always |
+| `date`, `outlay`, `takings`, `machine`, `gameKind`, `parlor`, `cabinetNumber`, `memo` | what is so instead, as in §13.2 | where it is other than was said, one at least |
+
+- `gameKind` is there with `machine`, and only with it.
+- A field left out stays as the book has it. A field cannot be emptied, nor
+  a tally removed: that is done in the app.
+- The `playId` is in the posting alone, which only the device can open, so
+  whoever has the address and did not post the tally cannot set it right.
+- A program keeps what it posted on its own side: a postbox gives nothing
+  back.
+
+### 13.4 Posting
 
 A tally is posted in two steps, so that a person can try a postbox with
 nothing written and a tally is posted again under one id. A form with no
 `playId` is checked through and the postbox asked for (1 below), nothing is
 written, and a `playId` is given back; the same form with that `playId` is
-posted.
+posted. A correction is posted the same way, under the `correctionId` it was
+given back.
 
 1. Asks for the postbox by `kinds`, `authors` and `#v`. None there by `EOSE`,
    or none made within 31 days (§13.1), is a closed postbox, on any relay.
@@ -989,36 +1010,44 @@ posted.
 3. Sends the same event again where no answer came: an event the relay has is
    answered as one, so a posting is never made twice by sending it twice.
 
-A program that gave up without an answer keeps the `playId` and posts under it
-when asked again.
+A program that gave up without an answer keeps the id and posts under it when
+asked again.
 
 Whatever happens, a poster answers within 60 seconds with one of:
 
 | Answer | When | What the program does |
 |---|---|---|
-| `ready` | the form had no `playId`, is right, and its postbox is open | posts it again with the `playId` given |
+| `ready` | the form had no id to be posted under, is right, and its postbox is open | posts it again with the id given |
 | `written` | the relay answered `OK true` | says so |
+| `posted` | it was asked what it posted before: the tallies it noted, on a day or lately | picks the one to set right |
 | `correct` | a field is wrong: which, and how to put it right | puts it right itself and posts again |
 | `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; a postbox that is closed, or full | asks the person once |
-| `again` | no answer came, or the relay refused for now | posts the same again, under the same `playId` |
+| `again` | no answer came, or the relay refused for now | posts the same again, under the same id |
 
 `written` is said where the posting passed every check the device makes of it
-(§13.4), by the same code, so that nothing is left to fail when the device
+(§13.5), by the same code, so that nothing is left to fail when the device
 reads it.
 
-### 13.4 Recording
+### 13.5 Recording
 
 - The device that holds `p` reads the whole of the line as the app opens, and
   follows it while the app is in sight. No other device reads it: a synced
   book's others have the tally by the book's own line, so that no tally is
   recorded on two sides (§5.3).
-- It drops, silently, a posting it cannot open, or that is not exactly
-  §13.2's.
+- It drops, silently, an event it cannot open, or that is exactly neither
+  §13.2's nor §13.3's.
 - A posting is recorded unless the book has its `playId`, or has ever had it:
   a tally taken out of the book is not put back. Of several unrecorded under
   one `playId`, the latest is recorded.
 - It is recorded as a tally typed in by hand is, through every check such a
   one goes through, and says that it was posted.
+- Corrections are made after the postings read with them, in the order of
+  their `created_at`, each to the entry as the book has it then, unless the
+  book has had its `correctionId`: one made is never made again over what a
+  person did since. The book keeps the id where it keeps what was done to it.
+- A correction to a tally the book does not have, that was not posted, or
+  that holds what a correction has no field for, is not made. The person is
+  told once.
 - A book that cannot be written then is tried again on the next reading; the
   posting waits on the relay until its `expiration`.
 - A postbox that cannot be reached changes nothing but what its own screen
