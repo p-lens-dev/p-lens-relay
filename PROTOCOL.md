@@ -930,7 +930,11 @@ posted itself included.
   pubkey alone (§4.1), so that a relay, keeping nothing, sees that a postbox
   is its author's, and whoever holds the address can find it.
 - An open postbox is a 34744 event by `B`, its `d` the same as its `v`, its
-  content empty. Closing it is deleting that event (NIP-09).
+  content empty. Closing it is deleting that event (NIP-09), the relay told
+  before the device lets go of `p`.
+- The device makes the event again, `created_at` now, when the last is over a
+  day old and the app is opened. A postbox whose event is 31 days old or more
+  is closed: nobody is reading it.
 - Its address is what the person hands the program:
 
   ```
@@ -961,7 +965,7 @@ forgotten once it is answered.
 | `gameKind` | `pachinko` or `pachislot` | always |
 | `outlay` | yen put in (投資), a whole number from 0 to 99,999,999 | always |
 | `takings` | yen that came back (回収), the same | always |
-| `machine` | a machine's name, exactly as the catalog has it | where settled |
+| `machine` | a machine's name as a book writes it: its 型式名, or its name where it has none | where settled |
 | `parlor` | `{ "id", "name" }`, exactly as the parlor list has them | where settled |
 | `cabinetNumber` | up to 8 characters | where said |
 | `memo` | one line of up to 200 characters | where said |
@@ -973,8 +977,14 @@ forgotten once it is answered.
 
 ### 13.3 Posting
 
-1. Asks for the postbox by `kinds`, `authors` and `#v`. None there by `EOSE`
-   is a closed postbox, on any relay.
+A tally is posted in two steps, so that a person can try a postbox with
+nothing written and a tally is posted again under one id. A form with no
+`playId` is checked through and the postbox asked for (1 below), nothing is
+written, and a `playId` is given back; the same form with that `playId` is
+posted.
+
+1. Asks for the postbox by `kinds`, `authors` and `#v`. None there by `EOSE`,
+   or none made within 31 days (§13.1), is a closed postbox, on any relay.
 2. Writes the posting, and waits for its `OK`.
 3. Sends the same event again where no answer came: an event the relay has is
    answered as one, so a posting is never made twice by sending it twice.
@@ -986,9 +996,11 @@ Whatever happens, a poster answers within 60 seconds with one of:
 
 | Answer | When | What the program does |
 |---|---|---|
+| `ready` | the form had no `playId`, is right, and its postbox is open | posts it again with the `playId` given |
 | `written` | the relay answered `OK true` | says so |
-| `correct` | a field is wrong, or no answer came: which, and how to put it right | puts it right itself and posts again |
-| `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; an address that is closed | asks the person once |
+| `correct` | a field is wrong: which, and how to put it right | puts it right itself and posts again |
+| `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; a postbox that is closed, or full | asks the person once |
+| `again` | no answer came, or the relay refused for now | posts the same again, under the same `playId` |
 
 `written` is said where the posting passed every check the device makes of it
 (§13.4), by the same code, so that nothing is left to fail when the device
