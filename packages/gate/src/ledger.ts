@@ -26,7 +26,7 @@ export const periodSpan = (period: string): Omit<Grant, "cap"> | undefined => {
   return { from: Date.UTC(year, month, 1) / 1000, until: Date.UTC(year, month + 1, 1) / 1000 + GRACE_SECONDS }
 }
 
-/** What a grant is kept under: an owner's pubkey or a huddle's `v`, and the product. */
+/** What a grant is kept under: an owner's or a postbox's pubkey, or a huddle's `v`, and the product. */
 export const grantKey = (subject: string, product: Product): string => `${product}:${subject}`
 
 const unexpired = <T>(entries: Iterable<readonly [string, T]>, until: (value: T) => number, now: number): Map<string, T> =>

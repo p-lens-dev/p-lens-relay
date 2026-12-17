@@ -1,6 +1,7 @@
 import type { NostrEvent } from "@p-lens-relay/core"
 import { signed, type Writer } from "@p-lens-relay/core/testing"
 import { KIND } from "./kinds"
+import { postboxLine } from "./postbox"
 
 /** Events shaped as P-Lens clients write them, for this repository's tests alone, written at 2026-11-15 00:00 UTC: the middle of the month the tests' tickets pay for. */
 export const NOW = Date.UTC(2026, 10, 15) / 1000
@@ -36,6 +37,13 @@ export const sentPlay = (by: Writer, d = opaque(4)): NostrEvent =>
 export const huddleState = (by: Writer, v = opaque(6), d = opaque(7)): NostrEvent =>
   at(by, KIND.huddleState, [["v", v], ["d", d], ["expiration", EXPIRY]])
 
+/** A postbox opened by its key. */
+export const postbox = (by: Writer, created_at = NOW): NostrEvent =>
+  at(by, KIND.postbox, [["v", postboxLine(by.pubkey)], ["d", postboxLine(by.pubkey)]], "", created_at)
+
+/** A posting to a postbox, by the key made for it alone. */
+export const posting = (by: Writer, to: Writer, content = sealedContent(), expiration = EXPIRY): NostrEvent =>
+  at(by, KIND.posting, [["v", postboxLine(to.pubkey)], ["expiration", expiration]], content)
 
 export const mailbox = (by: Writer, v: string): NostrEvent => at(by, KIND.mailbox, [["v", v], ["d", opaque(8)]])
 

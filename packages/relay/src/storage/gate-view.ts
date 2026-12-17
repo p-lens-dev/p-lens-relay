@@ -37,6 +37,8 @@ export const sqlView = (sql: Sql, now: number): GateView => ({
   listedBy: (member, role) => listedBy(sql, member, role),
   huddleAuthors: (v) =>
     new Set(sql.run(`SELECT DISTINCT pubkey FROM ${KEPT} WHERE kind = ? AND v = ?`, KIND.huddleState, v).flatMap((row) => textOf(row, "pubkey") ?? [])),
+  postboxAt: (v) => textOf(sql.run(`SELECT pubkey FROM ${KEPT} WHERE kind = ? AND v = ?`, KIND.postbox, v)[0], "pubkey"),
+  postingsAt: (v) => new Set(sql.run(`SELECT id FROM ${KEPT} WHERE kind = ? AND v = ?`, KIND.posting, v).flatMap((row) => textOf(row, "id") ?? [])),
 })
 
 /** Keeps a grant and spends its ticket, forgetting grants and tickets that have run out. */

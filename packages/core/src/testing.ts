@@ -5,9 +5,9 @@ import { eventId, type NostrEvent } from "./event"
 /** Test writers and signing, for this repository's tests alone. */
 export type Writer = { readonly secret: Uint8Array; readonly pubkey: string }
 
-/** A writer from a seed byte, the same every run. */
+/** A writer from a seed of at least 1, the same every run and another for every seed. */
 export const writer = (seed: number): Writer => {
-  const secret = new Uint8Array(32).fill(seed)
+  const secret = hexToBytes(seed.toString(16).padStart(64, "0"))
   return { secret, pubkey: bytesToHex(schnorr.getPublicKey(secret)) }
 }
 

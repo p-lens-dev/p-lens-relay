@@ -5,6 +5,8 @@
     "invitation": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
     "huddle": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
     "device": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+    "postbox": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "poster": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
     "day": "2026-11-04",
     "playId": "019a4e5c-7b10-7000-8000-000000000001",
     "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
@@ -63,6 +65,12 @@
       "counter": 0,
       "secret": "f1229b713eed798191297aceb5dcb1ff802516b07b9410bf8a4cc2de25012df9",
       "pubkey": "88259600a2a1720828dc24978a677eda8782db43d8eb131bd61d19b4c852feec"
+    },
+    "postbox": {
+      "name": "postbox",
+      "counter": 0,
+      "secret": "5a2fa397f0cf0b9d3f4f3f0af1cf0d01950e6339196bb93c876fde74ce1bcd4d",
+      "pubkey": "e805a5d884fbd6016364b2b7badb1108f34100d1c219612314a0f156863e5131"
     }
   },
   "sealKeys": {
@@ -71,7 +79,13 @@
     "plays": "c13913a74077437217a5dd0a5e3977229183c2afa3f1c3017e08269a04772d62",
     "mailbox": "e1125bbb3047718d7185498498903a915195bca2b35b06320bdc301956b78247",
     "inbox": "c310ae6926741458f29e9f48ec7e6c688db0a308cd7aa824b79962cb05e405e6",
-    "huddle": "d779fb0fc2fb897a188b8983fbd3085ce350a09fb94c0639d894681204d78487"
+    "huddle": "d779fb0fc2fb897a188b8983fbd3085ce350a09fb94c0639d894681204d78487",
+    "posting": "67e1759a873263d41308ae56a6270972afe111a23d060b085649921fdc295417"
+  },
+  "posting": {
+    "poster": "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
+    "pubkey": "8693b1adff46f391282a63dfc033f40a1cc22e504ebe957ef6e7b5c2c22433be",
+    "shared": "672a1549325663d5e41af2ecf329b8f418a2a050c55207a8d20838170091f95e"
   },
   "lines": {
     "book": "da4829de08a53da9dcbeaa3f38d903e1",
@@ -79,7 +93,8 @@
     "inbox": "50fab1bb09a57064d6f89bdf395ad0bd",
     "access": "80a51d54cb4f51ee72daadb129cb02d1",
     "mailbox": "46be32d97611259cbf8a22726e03bc7a",
-    "huddle": "dceba004750e0ae03de031666c526cbd"
+    "huddle": "dceba004750e0ae03de031666c526cbd",
+    "postbox": "457ef7ab2fffdf87b2c012e8a13e6536"
   },
   "addresses": {
     "tip": "ffb9ab3cbbf6b58a62a49deea0f1903e",

@@ -12,6 +12,8 @@ import {
   NOW,
   opaque,
   playCopy,
+  postbox,
+  posting,
   redemption,
   sentPlay,
   type ListedMember,
@@ -107,6 +109,32 @@ describe("a capped relay", () => {
     expect(last(await send("capped", [mailbox(stranger, opaque(20))], listed.state))).toEqual([false, "restricted: not on the access list"])
     expect(last(await send("capped", [sentPlay(sender)], listed.state))).toEqual(ACCEPTED)
     expect(last(await send("capped", [sentPlay(stranger)], listed.state))).toEqual([false, "restricted: not on the access list"])
+  })
+})
+
+describe("a capped relay's postboxes", () => {
+  test("take postings from anyone, and only while open", async () => {
+    expect(last(await send("capped", [posting(stranger, owner)]))).toEqual([false, "blocked: no such postbox"])
+    const open = await send("capped", [postbox(owner)])
+    expect(last(await send("capped", [posting(stranger, owner)], open.state))).toEqual(ACCEPTED)
+    expect(last(await send("capped", [posting(stranger, editor)], open.state))).toEqual([false, "blocked: no such postbox"])
+    const closed = await send("capped", [deletion(owner, postbox(owner))], open.state)
+    expect(last(await send("capped", [posting(sender, owner)], closed.state))).toEqual([false, "blocked: no such postbox"])
+  })
+
+  test("stay open when anyone but their key asks them closed", async () => {
+    const run = await send("capped", [postbox(owner), deletion(stranger, postbox(owner)), posting(sender, owner)])
+    expect(last(run)).toEqual(ACCEPTED)
+  })
+
+  test("keep three hundred at once, and say again that one of them came", async () => {
+    const posters = participants(300)
+    const full = await send("capped", [postbox(owner), ...posters.map((poster) => posting(poster, owner))])
+    expect(full.answers.every(([accepted]) => accepted)).toBe(true)
+    expect(last(await send("capped", [posting(writer(900), owner)], full.state))).toEqual([false, "restricted: full"])
+    const again = last(await send("capped", [posting(posters[0] as Writer, owner)], full.state))
+    expect(again).toEqual([true, "duplicate: already have this event"])
+    expect(last(await send("capped", [postbox(editor), posting(writer(900), editor)], full.state))).toEqual(ACCEPTED)
   })
 })
 
@@ -210,6 +238,18 @@ describe("a gated relay", () => {
     expect(last(await send("gated", [mailbox(owner, opaque(20))], paid.state))).toEqual(ACCEPTED)
     expect(last(await send("gated", [mailbox(owner, opaque(20))], paid.state, lapsed))).toEqual([false, "restricted: pass-required for sending"])
     expect(last(await send("gated", [mailbox(owner, opaque(20))], listed.state))).toEqual([false, "restricted: pass-required for sending"])
+  })
+
+  test("opens a postbox to its key's own ticket alone, and holds it to its cap", async () => {
+    expect(last(await send("gated", [postbox(owner)]))).toEqual([false, "restricted: pass-required for postboxes"])
+    expect(last(await send("gated", [redemption(owner, ticket("sync", 1, "k1")), postbox(owner)]))).toEqual([false, "restricted: pass-required for postboxes"])
+    const paid = await send("gated", [redemption(owner, ticket("postboxes", 2, "k2")), postbox(owner), posting(writer(50), owner), posting(writer(51), owner)])
+    expect(paid.answers.every(([accepted]) => accepted)).toBe(true)
+    expect(last(await send("gated", [posting(writer(52), owner)], paid.state))).toEqual([false, "restricted: full"])
+    expect(last(await send("gated", [deletion(owner, postbox(owner))], paid.state))).toEqual(ACCEPTED)
+    const lapsed = Date.UTC(2026, 11, 5) / 1000
+    expect(last(await send("gated", [posting(writer(53), owner)], paid.state, lapsed))).toEqual([false, "restricted: pass-required for postboxes"])
+    expect(last(await send("gated", [bookChange(owner)], paid.state))).toEqual([false, "restricted: pass-required for sync"])
   })
 
   test("takes deletions only from those who may write, so the store is not filled unpaid", async () => {

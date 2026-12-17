@@ -7,6 +7,8 @@ import {
   deletion,
   EXPIRY,
   huddleState,
+  postbox,
+  posting,
   mailbox,
   NOW,
   opaque,
@@ -183,6 +185,21 @@ describe("a capped bucket's access lists", () => {
     const answers = await Promise.all(people.map(async (person) => answer(bucket, huddleState(person))))
     expect(answers.every((one) => one?.[0] === true)).toBe(true)
     expect(await answer(bucket, huddleState(writer(200)))).toEqual([false, "restricted: full"])
+  })
+})
+
+describe("a capped bucket's postboxes", () => {
+  test("are read from what the bucket keeps: open, closed, full, and a posting sent again", async () => {
+    const bucket = bucketOf("capped")
+    expect(await answer(bucket, posting(stranger, owner))).toEqual([false, "blocked: no such postbox"])
+    expect(await answer(bucket, postbox(owner))).toEqual(ACCEPTED)
+    const posters = Array.from({ length: 300 }, (_, n) => writer(100 + n))
+    const answers = await Promise.all(posters.map(async (poster) => answer(bucket, posting(poster, owner))))
+    expect(answers.every((one) => one?.[0] === true)).toBe(true)
+    expect(await answer(bucket, posting(stranger, owner))).toEqual([false, "restricted: full"])
+    expect(await answer(bucket, posting(posters[0] as Writer, owner))).toEqual([true, "duplicate: already have this event"])
+    expect(await answer(bucket, deletion(owner, postbox(owner)))).toEqual(ACCEPTED)
+    expect(await answer(bucket, posting(posters[0] as Writer, owner))).toEqual([false, "blocked: no such postbox"])
   })
 })
 

@@ -82,10 +82,12 @@ const capHolds = (item: PlanItem): boolean => {
       return item.cap >= 1
     case "huddles":
       return item.cap >= 2 && item.cap <= 30
+    case "postboxes":
+      return item.cap >= 1 && item.cap <= 300
   }
 }
 
-const PRODUCTS: readonly TicketProduct[] = ["sync", "sharing", "sending", "huddles"]
+const PRODUCTS: readonly TicketProduct[] = ["sync", "sharing", "sending", "huddles", "postboxes"]
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/
 

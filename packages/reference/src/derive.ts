@@ -1,5 +1,5 @@
 import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js"
-import { concat, toHex, utf8 } from "./bytes"
+import { concat, fromHex, toHex, utf8 } from "./bytes"
 
 /** The salt every PLN-1 key is derived under. */
 const SALT = utf8("p-lens/pln-1")
@@ -43,3 +43,10 @@ export const address = async (secret: Uint8Array, name: string): Promise<string>
   const key = await crypto.subtle.importKey("raw", await derive(secret, "address"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
   return toHex(new Uint8Array(await crypto.subtle.sign("HMAC", key, utf8(name))).subarray(0, 16))
 }
+
+/** A postbox's `v`, from its key's pubkey alone (PROTOCOL.md §4.1). */
+export const postboxLine = async (pubkey: string): Promise<string> =>
+  toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(`p-lens/pln-1:postbox:${pubkey}`))).subarray(0, 16))
+
+/** The 32 bytes one key's secret and another's pubkey share, either way round: the x coordinate of their point, the pubkey lifted to its even `y` (PROTOCOL.md §13.2). */
+export const sharedSecret = (secret: Uint8Array, pubkey: string): Uint8Array => secp256k1.getSharedSecret(secret, fromHex(`02${pubkey}`)).slice(1)

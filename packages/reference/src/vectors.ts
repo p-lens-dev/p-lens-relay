@@ -1,5 +1,6 @@
+import { schnorr } from "@noble/curves/secp256k1.js"
 import { fromHex, toHex, utf8, concat } from "./bytes"
-import { address, derive, locator, sealKey, signingKey } from "./derive"
+import { address, derive, locator, postboxLine, sealKey, sharedSecret, signingKey } from "./derive"
 import { paddedLength } from "./pad"
 import { deflate, sealBytes, type Place } from "./seal"
 
@@ -10,6 +11,8 @@ export const INPUTS = {
   invitation: "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
   huddle: "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
   device: "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+  postbox: "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+  poster: "c0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedf",
   day: "2026-11-04",
   playId: "019a4e5c-7b10-7000-8000-000000000001",
   nonce: "a0a1a2a3a4a5a6a7a8a9aaab",
@@ -33,6 +36,9 @@ export const vectorsFrom = async (inputs: typeof INPUTS) => {
   const device = fromHex(inputs.device)
   const participantRoot = await derive(huddle, concat(utf8("device:"), device))
   const owner = await keyPair(sync, "owner")
+  const postbox = await keyPair(fromHex(inputs.postbox), "postbox")
+  const posterPubkey = toHex(schnorr.getPublicKey(fromHex(inputs.poster)))
+  const shared = sharedSecret(fromHex(inputs.poster), postbox.pubkey)
   const bookKey = await sealKey(epoch, "book")
   const place: Place = { kind: 34739, v: await locator(sync, `plays:${inputs.day}`), d: await address(sync, `copy:${inputs.playId}:1:device`), pubkey: owner.pubkey }
   const compressed = await deflate(utf8(JSON.stringify(inputs.sealed)))
@@ -45,6 +51,7 @@ export const vectorsFrom = async (inputs: typeof INPUTS) => {
       member: await keyPair(invitation, "member"),
       sender: await keyPair(invitation, "sender"),
       participant: { root: toHex(participantRoot), ...(await keyPair(participantRoot, `participant:${inputs.day}`)) },
+      postbox,
     },
     sealKeys: {
       vault: toHex(await sealKey(sync, "vault")),
@@ -53,7 +60,9 @@ export const vectorsFrom = async (inputs: typeof INPUTS) => {
       mailbox: toHex(await sealKey(invitation, "mailbox")),
       inbox: toHex(await sealKey(invitation, "inbox")),
       huddle: toHex(await sealKey(huddle, `huddle:${inputs.day}`)),
+      posting: toHex(await sealKey(shared, "posting")),
     },
+    posting: { poster: inputs.poster, pubkey: posterPubkey, shared: toHex(shared) },
     lines: {
       book: await locator(epoch, "book"),
       plays: place.v,
@@ -61,6 +70,7 @@ export const vectorsFrom = async (inputs: typeof INPUTS) => {
       access: await locator(sync, "access"),
       mailbox: await locator(invitation, "mailbox"),
       huddle: await locator(huddle, `huddle:${inputs.day}`),
+      postbox: await postboxLine(postbox.pubkey),
     },
     addresses: {
       tip: await address(epoch, `tip:${owner.pubkey}:${inputs.device.slice(0, 32)}`),

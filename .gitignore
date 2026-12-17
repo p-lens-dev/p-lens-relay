@@ -1,5 +1,6 @@
 node_modules/
 hosts/cloudflare/wrangler.relay.production.jsonc
+hosts/cloudflare/wrangler.relay.preview.jsonc
 .wrangler/
 hosts/cloudflare/wrangler.issuer.production.jsonc
 hosts/bun/dist/

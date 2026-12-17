@@ -1,8 +1,9 @@
 # PLN-1: P-Lens over Nostr
 
 Status: draft. Kind numbers are provisional until the first release that
-writes them; they were checked against the NIPs registry on 2026-11-04 and
-collide with nothing listed there.
+writes them; they were checked against the NIPs registry on 2026-11-04, and
+the postboxes' (4739, 34744) against the registry of kinds that took its place
+on 2026-12-17, and collide with nothing listed there.
 
 PLN-1 is how P-Lens carries what crosses devices over any Nostr relay:
 
@@ -12,6 +13,7 @@ PLN-1 is how P-Lens carries what crosses devices over any Nostr relay:
 | Book sharing (帳簿の共有) | the same book to editors and viewers the owner invites | the book's owner |
 | Sending (稼働の送信) | plays sent by invited senders to a book's inbox | the book's owner |
 | Huddles (超ノリ打ち) | people playing together on one business day, each shown the others' plays | whoever started it |
+| Postboxes (AI接続) | tallies a program its owner talks to, such as an AI, posts to be recorded into a book | the postbox's owner |
 
 A relay carries; it never decides. Every device keeps the whole of what it
 has, and a relay that loses, reorders, repeats or withholds events makes a
@@ -46,9 +48,10 @@ and every part of the client that speaks PLN-1 failed. Concretely, a client:
    from starting.
 5. MUST NOT let a lapsed plan, a refused write or a relay that never answers
    change anything on the device but the sync status shown.
-6. MAY need a relay for exactly one thing a person does alone: taking over a
-   play another of their devices holds (§6.2). Starting a new play on this
-   device never needs one.
+6. MAY need a relay for exactly two things a person does alone: taking over a
+   play another of their devices holds (§6.2), and having a program post
+   tallies (§13). Starting a new play on this device, and recording a tally by
+   hand, never need one.
 
 A relay going down mid-day therefore costs a group what it shares and nothing
 each person keeps: everyone goes on playing and recording, and can pass their
@@ -78,20 +81,23 @@ Readable by the operator, by design:
 | which events belong together | the opaque `v` and `d` tags, and the author's pubkey |
 | who may write to a book or an inbox, and in what role | the access list (§4.3): pubkeys, roles and mailbox locators, no names |
 | how many people a book is shared with or sends to, and how many are in a huddle | the access list; a huddle's distinct authors |
-| which product, cap and month a book or huddle is paid for | a redeemed ticket's public information (§9) |
+| that a postbox is open, and how many postings came to it and when; never whose it is, nor which book's | a postbox, and the postings at its `v` (§13) |
+| which product, cap and month a book, huddle or postbox is paid for | a redeemed ticket's public information (§9) |
 | the network address and timing of every connection | the transport |
 | in a huddle where someone is told of wins, that someone won, and when, to the second, and how many times: the operator, and the push services | a push's timing (§8.1) |
 
-Readable by nobody, the operator included: which payment paid for which book or
-huddle. Tickets are blind (§9).
+Readable by nobody, the operator included: which payment paid for which book,
+huddle or postbox. Tickets are blind (§9).
 
 A client MUST hold to this as follows:
 
 1. Every event's content MUST be sealed (§3.3), except the access list (§4.3),
-   whose content is pubkeys, roles and locators only.
+   whose content is pubkeys, roles and locators only, and a postbox (§13.1),
+   whose content is empty.
 2. An event MUST carry no tags but `v`, `d` and `expiration`, except a
    redemption (§9.3), which carries `claim` too.
-3. `v` and `d` MUST be derived from secrets (§3.2). Nothing in them may be read
+3. `v` and `d` MUST be derived from secrets (§3.2), or, a postbox's, from a
+   public key itself derived from one (§13.1). Nothing in them may be read
    back as an id, a date, a name or a count.
 4. `expiration` MUST be rounded up to a whole UTC day, so that the hour a
    person's business day turns at is not a fingerprint.
@@ -159,6 +165,7 @@ Names are UTF-8. A business day in a name is `YYYY-MM-DD`.
 | `E_n`, a book's epoch secret | the owner, editors, viewers | the book's seal `sealKey(E_n, "book")` and locator `v = locator(E_n, "book")` |
 | `m`, one per invitation | the person invited and the owner's vault | an editor's key `M = signingKey(m, "member")`, a sender's key `X = signingKey(m, "sender")`, the mailbox (§4.4), a sender's seal `sealKey(m, "inbox")` |
 | `h`, one per huddle | everyone who scanned its code | its seal and locator for a day (§8) |
+| `p`, one per postbox | the one device that opened it | the postbox key `B = signingKey(p, "postbox")` (§13.1) |
 | a device secret | one device | a huddle participant's key (§8) |
 
 ### 3.2 Opaque tags
@@ -207,7 +214,9 @@ aad       = utf8("pln-1") ‖ 0x00 ‖ utf8(decimal kind) ‖ 0x00 ‖ utf8(v) �
 | 34739 | addressable | sync | `O` | `v`, `d`, `expiration` | a play's copy: its head or a piece (§6) |
 | 34740 | addressable | sending | a sender's `X` | `v`, `d`, `expiration` | a sent play's latest state (§7) |
 | 34741 | addressable | huddles | a participant's `P` | `v`, `d`, `expiration` | a play shown or taken back, or a member's leaving (§8) |
-| 28934 | ephemeral (NIP-43) | all | `O` or `P` | `claim`, `v` | a ticket redeemed (§9.3) |
+| 34744 | addressable | postboxes | `B` | `v`, `d` | an open postbox, its content empty (§13.1) |
+| 4739 | regular | postboxes | a key made for the one posting | `v`, `expiration` | a posting (§13.2) |
+| 28934 | ephemeral (NIP-43) | all | `O`, `P` or `B` | `claim`, `v` | a ticket redeemed (§9.3) |
 | 5 | regular (NIP-09) | all | the author | `e` | deleting one's own events |
 
 One product is one set of kinds, so that a relay can gate, keep and limit each
@@ -223,6 +232,7 @@ product on its own, and an operator can run any subset of them.
 | a book's access list | `locator(S, "access")` |
 | an invitee's mailbox | `locator(m, "mailbox")` |
 | a huddle on a business day | `locator(h, "huddle:" ‖ day)` |
+| a postbox | the first 16 bytes of `SHA-256("p-lens/pln-1:postbox:" ‖ B)`, `B` its pubkey in lowercase hex (§13.1) |
 
 ### 4.2 Roles
 
@@ -716,15 +726,20 @@ store:
   `d` that is not 32 lowercase hex digits;
 - an `expiration` that is not a whole UTC day;
 - content that cannot be a seal (§3.3: base64 of version 1, a nonce, a padded
-  length NIP-44 gives, and a tag), except an access list's and a redemption's,
-  which is empty;
+  length NIP-44 gives, and a tag), except an access list's, and a
+  redemption's and a postbox's, which are empty;
+- a postbox whose `v` or `d` is not its author's (§13.1);
+- a posting whose content is over 4,096 characters, or whose `expiration` is
+  over 31 days after its `created_at`;
 - a deletion carrying a reason or any tag but `e` and `k`.
 
 Unless it is open, it also takes:
 
 - a mailbox only from its owner, and only for a mailbox on that owner's access
   list;
-- a sent play only from a sender on an access list.
+- a sent play only from a sender on an access list;
+- a posting only where the postbox at its `v` is open, answering
+  `blocked: no such postbox` where none is.
 
 ### 9.1 What is paid for
 
@@ -734,6 +749,7 @@ Unless it is open, it also takes:
 | sharing | `O` | members in its sharing access list (editors and viewers) |
 | sending | `O` | members in its sending access list (senders) |
 | huddles | the huddle's `v` | distinct authors |
+| postboxes | `B` | postings kept at once |
 
 - A book's line (4738, 34738) opens with either sync or sharing. An editor on
   the owner's sharing list may write it while the owner pays for sharing.
@@ -752,7 +768,7 @@ Unless it is open, it also takes:
 - A ticket is a partially blind RSA signature (RSAPBSSA-SHA384-PSS-Randomized:
   RFC 9474 with draft-amjad-cfrg-partially-blind-rsa) over a random message of
   64 bytes, with public information
-  `pln-1;product=<sync|sharing|sending|huddles>;cap=<n>;period=<YYYY-MM>`.
+  `pln-1;product=<sync|sharing|sending|huddles|postboxes>;cap=<n>;period=<YYYY-MM>`.
   Each public information derives a public exponent half as long as the
   modulus, which WebCrypto in browsers refuses; `packages/tickets` computes
   it in BigInt.
@@ -789,11 +805,12 @@ POST <issuer>/tickets
 
 ### 9.3 Redeeming
 
-A 28934 event signed by what the ticket binds (`O`, or for a huddle a
+A 28934 event signed by what the ticket binds (`O`, `B`, or for a huddle a
 participant `P`), with a `claim` tag holding the ticket and a `v` tag naming
-the line (`locator(S, "access")` for a book's products; the huddle's own `v`).
+the line (`locator(S, "access")` for a book's products; the huddle's or the
+postbox's own `v`).
 The relay checks the signature and that the ticket was never spent, then binds
-the product, cap and month to `O` or the `v`. It answers with `OK` and a
+the product, cap and month to `O`, `B` or the `v`. It answers with `OK` and a
 reason, or `invalid:` and why. A redemption is never stored and never passed
 on to a subscriber.
 
@@ -812,6 +829,7 @@ Tickets for one person's books are redeemed one by one under each book's own
 | sharing | 30 members | the ticket's cap |
 | sending | 200 members | the ticket's cap (more by arrangement) |
 | huddles | 30 authors | the ticket's cap (4, 10 or 30) |
+| postboxes | 300 postings | the ticket's cap |
 
 A write over a cap is answered `restricted: full`; so is a member's write
 while a smaller plan leaves the owner's list over its cap, until the owner
@@ -894,6 +912,105 @@ shell over it.
   alone; a host of its own is a process of its own.
 - **One's own anywhere**: any relay passing `testing/conformance` (strfry,
   nostr-rs-relay). Rely on `O`'s NIP-09 deletions to keep it small.
+
+## 13. Postboxes
+
+A program a person talks to — an AI, in whatever app they talk to it — posts
+tallies (収支) to a postbox, and the device that opened the postbox records
+them into the book it opened it for. The program is a stranger to the book:
+it can add a tally, and can read, change and take back nothing, what it
+posted itself included.
+
+### 13.1 Opening and closing one
+
+- A device opens a postbox for one book it may write. It draws `p`, 32 random
+  bytes, and keeps it: `p` never leaves that device, is in no book and is
+  passed to none of the owner's other devices.
+- `B = signingKey(p, "postbox")`. The postbox's `v` is worked out from `B`'s
+  pubkey alone (§4.1), so that a relay, keeping nothing, sees that a postbox
+  is its author's, and whoever holds the address can find it.
+- An open postbox is a 34744 event by `B`, its `d` the same as its `v`, its
+  content empty. Closing it is deleting that event (NIP-09).
+- Its address is what the person hands the program:
+
+  ```
+  p-lens-postbox:1:<B's pubkey, lowercase hex>:<relay address>
+  ```
+
+  with the relay's address and its label (§10), a label drawn for the postbox
+  itself. The address holds no secret: whoever has it can post, and that is
+  all they can do.
+- An address that went astray is closed and another opened, under a new `p`.
+
+### 13.2 A posting (4739)
+
+One event is one tally. Its author is a key `a` made for it alone and
+forgotten once it is answered.
+
+- It is sealed by `sealKey(shared, "posting")` (§3.1, §3.3), `shared` being the
+  32-byte x coordinate of the secp256k1 point `a · B` (for the reader,
+  `p`'s key times the author's pubkey, each pubkey lifted to its even `y`).
+  Once `a` is forgotten only the device holding `p` can open it.
+- `expiration` is the start of the UTC day 31 days after the day it is made.
+- Its content has exactly these fields, one left out where nothing was said:
+
+| Field | Holds | |
+|---|---|---|
+| `playId` | a UUIDv7 in its canonical form, the tally's own id in the book | always |
+| `date` | the business day, `YYYY-MM-DD` | always |
+| `gameKind` | `pachinko` or `pachislot` | always |
+| `outlay` | yen put in (投資), a whole number from 0 to 99,999,999 | always |
+| `takings` | yen that came back (回収), the same | always |
+| `machine` | a machine's name, exactly as the catalog has it | where settled |
+| `parlor` | `{ "id", "name" }`, exactly as the parlor list has them | where settled |
+| `cabinetNumber` | up to 8 characters | where said |
+| `memo` | one line of up to 200 characters | where said |
+
+- A machine or a parlor that is not settled is left out, never guessed at;
+  what the person called it goes in `memo`.
+- Savings, rates and theoretical values have no field. A play that drew on
+  savings is recorded by hand.
+
+### 13.3 Posting
+
+1. Asks for the postbox by `kinds`, `authors` and `#v`. None there by `EOSE`
+   is a closed postbox, on any relay.
+2. Writes the posting, and waits for its `OK`.
+3. Sends the same event again where no answer came: an event the relay has is
+   answered as one, so a posting is never made twice by sending it twice.
+
+A program that gave up without an answer keeps the `playId` and posts under it
+when asked again.
+
+Whatever happens, a poster answers within 60 seconds with one of:
+
+| Answer | When | What the program does |
+|---|---|---|
+| `written` | the relay answered `OK true` | says so |
+| `correct` | a field is wrong, or no answer came: which, and how to put it right | puts it right itself and posts again |
+| `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; an address that is closed | asks the person once |
+
+`written` is said where the posting passed every check the device makes of it
+(§13.4), by the same code, so that nothing is left to fail when the device
+reads it.
+
+### 13.4 Recording
+
+- The device that holds `p` reads the whole of the line as the app opens, and
+  follows it while the app is in sight. No other device reads it: a synced
+  book's others have the tally by the book's own line, so that no tally is
+  recorded on two sides (§5.3).
+- It drops, silently, a posting it cannot open, or that is not exactly
+  §13.2's.
+- A posting is recorded unless the book has its `playId`, or has ever had it:
+  a tally taken out of the book is not put back. Of several unrecorded under
+  one `playId`, the latest is recorded.
+- It is recorded as a tally typed in by hand is, through every check such a
+  one goes through, and says that it was posted.
+- A book that cannot be written then is tried again on the next reading; the
+  posting waits on the relay until its `expiration`.
+- A postbox that cannot be reached changes nothing but what its own screen
+  says of it (§1.1).
 
 ## Appendix A: test vectors
 

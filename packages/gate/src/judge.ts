@@ -13,7 +13,7 @@ export type CappedProduct = Exclude<Product, "sync">
 export type GateConfig = { readonly mode: Mode; readonly caps: Readonly<Record<CappedProduct, number>> }
 
 /** The caps the official relay holds every line to before payment (PROTOCOL.md §9.4). */
-export const CAPS: Readonly<Record<CappedProduct, number>> = { sharing: 30, sending: 200, huddles: 30 }
+export const CAPS: Readonly<Record<CappedProduct, number>> = { sharing: 30, sending: 200, huddles: 30, postboxes: 300 }
 
 /** A ticket as the issuer's key reads it: what it pays for, or that it is no ticket. */
 export type TicketReading =
@@ -27,6 +27,7 @@ export type Refusal =
   | { readonly type: "pass-required"; readonly product: Product }
   | { readonly type: "full" }
   | { readonly type: "not-listed" }
+  | { readonly type: "no-postbox" }
   | { readonly type: "no-payment-here" }
   | { readonly type: "bad-ticket" }
   | { readonly type: "ticket-spent" }
@@ -112,16 +113,31 @@ const huddleWrite = (config: GateConfig, view: GateView, event: NostrEvent): Ver
   return authors.size < cap ? ACCEPT : refuse({ type: "full" })
 }
 
-const PAID_AS_OWNER: readonly Product[] = ["sync", "sharing", "sending"]
+const postboxWrite = (config: GateConfig, view: GateView, event: NostrEvent): Verdict =>
+  config.mode === "gated" && view.capNow(event.pubkey, "postboxes") === undefined ? refuse({ type: "pass-required", product: "postboxes" }) : ACCEPT
+
+/** A posting: only where a postbox is open, and within what it may keep at once; one kept already is taken again, so that a poster whose answer was lost hears that it came. */
+const postingWrite = (config: GateConfig, view: GateView, event: NostrEvent): Verdict => {
+  if (config.mode === "open") return ACCEPT
+  const v = tagValues(event, "v")[0] ?? ""
+  const postbox = view.postboxAt(v)
+  if (postbox === undefined) return refuse({ type: "no-postbox" })
+  const cap = capFor(config, view, postbox, "postboxes")
+  if (cap === undefined) return refuse({ type: "pass-required", product: "postboxes" })
+  const postings = view.postingsAt(v)
+  return postings.has(event.id) || postings.size < cap ? ACCEPT : refuse({ type: "full" })
+}
+
+const PAID_BY_AUTHOR: readonly Product[] = ["sync", "sharing", "sending", "postboxes"]
 
 /**
- * A deletion on a gated relay, from someone who may write there: an owner who
+ * A deletion on a gated relay, from someone who may write there: an author who
  * pays for something, or a member listed by one; so that it cannot be used to
  * fill the store unpaid. A huddle's states run out on their own.
  */
 const deletionWrite = (config: GateConfig, view: GateView, event: NostrEvent): Verdict => {
   if (config.mode !== "gated") return ACCEPT
-  if (PAID_AS_OWNER.some((product) => view.capNow(event.pubkey, product) !== undefined)) return ACCEPT
+  if (PAID_BY_AUTHOR.some((product) => view.capNow(event.pubkey, product) !== undefined)) return ACCEPT
   const listings = [...view.listedBy(event.pubkey, "editor"), ...view.listedBy(event.pubkey, "sender")]
   return listings.length > 0 ? ACCEPT : refuse({ type: "pass-required", product: "sync" })
 }
@@ -161,6 +177,10 @@ export const judge = (config: GateConfig, view: GateView, event: NostrEvent, tic
       return sentPlayWrite(config, view, event)
     case "huddleState":
       return huddleWrite(config, view, event)
+    case "postbox":
+      return postboxWrite(config, view, event)
+    case "posting":
+      return postingWrite(config, view, event)
     case "redemption":
       return redemption(config, view, event, ticket, now)
     case "deletion":

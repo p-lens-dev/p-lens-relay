@@ -17,6 +17,10 @@ export type GateView = {
   readonly accessList: (owner: string, product: ListedProduct) => HeldList | undefined
   readonly listedBy: (member: string, role: "editor" | "sender") => readonly HeldList[]
   readonly huddleAuthors: (v: string) => ReadonlySet<string>
+  /** The pubkey of the postbox open at a line, if one is. */
+  readonly postboxAt: (v: string) => string | undefined
+  /** The postings kept at a line, by their events' ids. */
+  readonly postingsAt: (v: string) => ReadonlySet<string>
 }
 
 const heldList = (event: NostrEvent): readonly HeldList[] => {
@@ -30,12 +34,14 @@ const lists = (member: string, role: "editor" | "sender", held: readonly HeldLis
 /** The view over a relay held in memory. */
 export const memoryView = (store: Store, ledger: Ledger, now: number): GateView => {
   const held = store.events.flatMap(heldList)
+  const at = (kind: number, v: string): readonly NostrEvent[] => store.events.filter((event) => event.kind === kind && tagValues(event, "v").includes(v))
   return {
     capNow: (subject, product) => capNow(ledger, grantKey(subject, product), now),
     isSpent: (ticket) => ledger.spent.has(ticket),
     accessList: (owner, product) => held.find((candidate) => candidate.owner === owner && candidate.list.product === product),
     listedBy: (member, role) => lists(member, role, held),
-    huddleAuthors: (v) =>
-      new Set(store.events.filter((event) => event.kind === KIND.huddleState && tagValues(event, "v").includes(v)).map((event) => event.pubkey)),
+    huddleAuthors: (v) => new Set(at(KIND.huddleState, v).map((event) => event.pubkey)),
+    postboxAt: (v) => at(KIND.postbox, v)[0]?.pubkey,
+    postingsAt: (v) => new Set(at(KIND.posting, v).map((event) => event.id)),
   }
 }

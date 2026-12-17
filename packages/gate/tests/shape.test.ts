@@ -4,9 +4,12 @@ import { describe, expect, test } from "bun:test"
 import { sealBytes, sealJson } from "@p-lens-relay/reference/seal"
 import { looksSealed, shapeFault } from "../src/shape"
 import { KIND } from "../src"
-import { accessList, bookChange, EXPIRY, huddleState, mailbox, NOW, opaque, playCopy, redemption, sealedContent, sentPlay } from "../src/testing"
+import { accessList, bookChange, DAY, EXPIRY, huddleState, mailbox, NOW, opaque, playCopy, postbox, posting, redemption, sealedContent, sentPlay } from "../src/testing"
+import { postboxLine } from "../src"
+import vectors from "@p-lens-relay/reference/vectors"
 
 const alice = writer(1)
+const bob = writer(2)
 
 const event = (kind: number, tags: readonly (readonly string[])[], content = sealedContent()): NostrEvent =>
   signed(alice, { kind, created_at: NOW, tags, content })
@@ -20,6 +23,10 @@ describe("the shape every P-Lens relay holds events to", () => {
     ["a play's copy", playCopy(alice)],
     ["a sent play", sentPlay(alice)],
     ["a huddle's state", huddleState(alice)],
+    ["a postbox", postbox(alice)],
+    ["a posting", posting(bob, alice)],
+    ["the largest posting", posting(bob, alice, sealedContent(2_560))],
+    ["a posting kept as long as one may be", posting(bob, alice, sealedContent(), String(NOW + 31 * DAY))],
     ["a redemption", redemption(alice, "ticket")],
     ["a deletion", event(KIND.deletion, [["e", "f".repeat(64)], ["k", "4738"]], "")],
     ["the largest seal", event(KIND.bookChange, [["v", opaque(1)]], sealedContent(32_768))],
@@ -64,10 +71,29 @@ describe("the shape every P-Lens relay holds events to", () => {
     expect(shapeFault(event(KIND.bookChange, [["v", opaque(1)]], content))).toEqual({ type: "unsealed-content" })
   })
 
+  test("refuses a postbox at another's line, so that nobody's is opened for them", () => {
+    const [own, others] = [postboxLine(alice.pubkey), postboxLine(bob.pubkey)]
+    expect(shapeFault(event(KIND.postbox, [["v", others], ["d", others]], ""))).toEqual({ type: "not-its-postbox" })
+    expect(shapeFault(event(KIND.postbox, [["v", own], ["d", others]], ""))).toEqual({ type: "not-its-postbox" })
+    expect(shapeFault(event(KIND.postbox, [["v", own], ["d", own]], "mine"))).toEqual({ type: "unsealed-content" })
+  })
+
+  test("refuses a posting larger or kept longer than one may be", () => {
+    expect(sealedContent(2_560).length).toBeLessThanOrEqual(4_096)
+    expect(shapeFault(posting(bob, alice, sealedContent(3_072)))).toEqual({ type: "posting-too-large" })
+    expect(shapeFault(posting(bob, alice, sealedContent(), String(NOW + 32 * DAY)))).toEqual({ type: "posting-kept-too-long" })
+  })
+
   test("refuses a deletion giving a reason or naming a line, and a redemption with content", () => {
     expect(shapeFault(event(KIND.deletion, [["e", "f".repeat(64)]], "moved to my own relay"))).toEqual({ type: "wrong-tags" })
     expect(shapeFault(event(KIND.deletion, [["e", "f".repeat(64)], ["v", opaque(1)]], ""))).toEqual({ type: "wrong-tags" })
     expect(shapeFault(event(KIND.redemption, [["v", opaque(1)], ["claim", "t"]], "hello"))).toEqual({ type: "unsealed-content" })
+  })
+})
+
+describe("a postbox's line", () => {
+  test("is the one the reference works out", () => {
+    expect(postboxLine(vectors.keys.postbox.pubkey)).toBe(vectors.lines.postbox)
   })
 })
 

@@ -48,6 +48,7 @@
     "packages/gate": {
       "name": "@p-lens-relay/gate",
       "dependencies": {
+        "@noble/hashes": "2.0.1",
         "@p-lens-relay/core": "workspace:*",
         "@p-lens-relay/reference": "workspace:*",
       },

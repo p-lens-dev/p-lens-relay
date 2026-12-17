@@ -73,6 +73,7 @@ describe("a plan as stated", () => {
     ["a sync cap other than one book", { items: [{ product: "sync", cap: 2, perMonth: 1 }], starts: "2026-11", months: 1 }],
     ["a huddle of more than thirty", { items: [{ product: "huddles", cap: 31, perMonth: 1 }], starts: "2026-11", months: 1 }],
     ["sharing with more than thirty", { items: [{ product: "sharing", cap: 31, perMonth: 1 }], starts: "2026-11", months: 1 }],
+    ["a postbox keeping more than three hundred", { items: [{ product: "postboxes", cap: 301, perMonth: 1 }], starts: "2026-11", months: 1 }],
     ["one item twice", { items: [{ product: "sync", cap: 1, perMonth: 1 }, { product: "sync", cap: 1, perMonth: 2 }], starts: "2026-11", months: 1 }],
     ["no items", { items: [], starts: "2026-11", months: 1 }],
     ["a field beside an item's", { items: [{ product: "sync", cap: 1, perMonth: 1, buyer: "someone" }], starts: "2026-11", months: 1 }],

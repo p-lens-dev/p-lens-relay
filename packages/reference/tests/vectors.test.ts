@@ -2,7 +2,7 @@ import { gcm } from "@noble/ciphers/aes.js"
 import { hkdf } from "@noble/hashes/hkdf.js"
 import { hmac } from "@noble/hashes/hmac.js"
 import { sha256 } from "@noble/hashes/sha2.js"
-import { schnorr } from "@noble/curves/secp256k1.js"
+import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js"
 import { describe, expect, test } from "bun:test"
 import { inflateRawSync } from "node:zlib"
 import { concat, fromBase64, fromHex, toHex, utf8 } from "../src/bytes"
@@ -50,6 +50,13 @@ describe("another implementation agrees", () => {
     expect(toHex(otherDerive(INPUTS.epoch, utf8("locator:book")).subarray(0, 16))).toBe(written.lines.book)
     const addressKey = otherDerive(INPUTS.sync, utf8("address"))
     expect(toHex(hmac(sha256, addressKey, utf8("sharing")).subarray(0, 16))).toBe(written.addresses.sharing)
+  })
+
+  test("on a postbox's line, and on what it shares with a poster from the postbox's own side", () => {
+    expect(toHex(sha256(utf8(`p-lens/pln-1:postbox:${written.keys.postbox.pubkey}`)).subarray(0, 16))).toBe(written.lines.postbox)
+    const shared = secp256k1.getSharedSecret(fromHex(written.keys.postbox.secret), fromHex(`02${written.posting.pubkey}`)).subarray(1)
+    expect(toHex(shared)).toBe(written.posting.shared)
+    expect(toHex(hkdf(sha256, shared, SALT, utf8("seal:posting"), 32))).toBe(written.sealKeys.posting)
   })
 
   test("on opening the seal", () => {

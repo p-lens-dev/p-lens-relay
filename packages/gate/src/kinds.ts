@@ -1,5 +1,5 @@
 /** The products a P-Lens relay carries, each paid for on its own. */
-export type Product = "sync" | "sharing" | "sending" | "huddles"
+export type Product = "sync" | "sharing" | "sending" | "huddles" | "postboxes"
 
 /** What each PLN-1 kind is, by name; the numbers are PROTOCOL.md §4's. */
 export const KIND = {
@@ -10,6 +10,8 @@ export const KIND = {
   playCopy: 34739,
   sentPlay: 34740,
   huddleState: 34741,
+  postbox: 34744,
+  posting: 4739,
   redemption: 28934,
   deletion: 5,
 } as const

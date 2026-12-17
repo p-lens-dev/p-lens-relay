@@ -26,6 +26,8 @@ export const reasonOf = (refusal: Refusal): string => {
       return "restricted: full"
     case "not-listed":
       return "restricted: not on the access list"
+    case "no-postbox":
+      return "blocked: no such postbox"
     case "no-payment-here":
       return "restricted: this relay takes no payment"
     case "bad-ticket":

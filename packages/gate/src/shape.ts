@@ -1,6 +1,7 @@
-import { type NostrEvent } from "@p-lens-relay/core"
+import { tagValues, type NostrEvent } from "@p-lens-relay/core"
 import { kindName, type KindName } from "./kinds"
 import { paddedLength } from "@p-lens-relay/reference/pad"
+import { postboxLine } from "./postbox"
 
 /** Why an event is not a PLN-1 event, whatever the relay's mode. */
 export type ShapeFault =
@@ -8,6 +9,9 @@ export type ShapeFault =
   | { readonly type: "wrong-tags" }
   | { readonly type: "unrounded-expiration" }
   | { readonly type: "unsealed-content" }
+  | { readonly type: "not-its-postbox" }
+  | { readonly type: "posting-too-large" }
+  | { readonly type: "posting-kept-too-long" }
 
 type Content = "sealed" | "access-list" | "empty"
 
@@ -22,10 +26,18 @@ const SHAPES: Readonly<Record<Exclude<KindName, "deletion">, Shape>> = {
   playCopy: { tags: ["v", "d", "expiration"], content: "sealed" },
   sentPlay: { tags: ["v", "d", "expiration"], content: "sealed" },
   huddleState: { tags: ["v", "d", "expiration"], content: "sealed" },
+  postbox: { tags: ["v", "d"], content: "empty" },
+  posting: { tags: ["v", "expiration"], content: "sealed" },
   redemption: { tags: ["v", "claim"], content: "empty" },
 }
 
 const DAY = 86_400
+
+/** The longest content a posting may have, in characters (PROTOCOL.md §9). */
+const MOST_POSTED = 4_096
+
+/** How long after it was made a posting may be kept (PROTOCOL.md §9). */
+const POSTING_KEPT_SECONDS = 31 * DAY
 
 const OPAQUE = /^[0-9a-f]{32}$/
 
@@ -82,6 +94,17 @@ const deletionHolds = (event: NostrEvent): boolean =>
 const expirationRounded = (event: NostrEvent): boolean =>
   event.tags.every((tag) => tag[0] !== "expiration" || Number(tag[1]) % DAY === 0)
 
+/** What a postbox and a posting are held to beyond their tags and content: a postbox to its author's own line, a posting to its size and how long it is kept. */
+const postboxFault = (name: KindName, event: NostrEvent): ShapeFault | undefined => {
+  if (name === "postbox") {
+    const line = postboxLine(event.pubkey)
+    return [...tagValues(event, "v"), ...tagValues(event, "d")].every((value) => value === line) ? undefined : { type: "not-its-postbox" }
+  }
+  if (name !== "posting") return undefined
+  if (event.content.length > MOST_POSTED) return { type: "posting-too-large" }
+  return Number(tagValues(event, "expiration")[0]) > event.created_at + POSTING_KEPT_SECONDS ? { type: "posting-kept-too-long" } : undefined
+}
+
 /**
  * What keeps an event within PLN-1 on any P-Lens relay: its kind is one of
  * PROTOCOL.md §4's, it carries exactly the tags its kind does with opaque
@@ -97,5 +120,5 @@ export const shapeFault = (event: NostrEvent): ShapeFault | undefined => {
   if (!tagsHold(event, shape.tags)) return { type: "wrong-tags" }
   if (!expirationRounded(event)) return { type: "unrounded-expiration" }
   if (!contentHolds(shape.content, event)) return { type: "unsealed-content" }
-  return undefined
+  return postboxFault(name, event)
 }

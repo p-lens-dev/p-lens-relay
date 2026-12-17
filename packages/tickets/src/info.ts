@@ -1,10 +1,10 @@
 /** The products a ticket pays for; the same as the gate's. */
-export type TicketProduct = "sync" | "sharing" | "sending" | "huddles"
+export type TicketProduct = "sync" | "sharing" | "sending" | "huddles" | "postboxes"
 
 /** What a ticket says openly: the product, its cap, and the month it pays for. */
 export type TicketInfo = { readonly product: TicketProduct; readonly cap: number; readonly period: string }
 
-const PRODUCTS: readonly TicketProduct[] = ["sync", "sharing", "sending", "huddles"]
+const PRODUCTS: readonly TicketProduct[] = ["sync", "sharing", "sending", "huddles", "postboxes"]
 
 const INFO = /^pln-1;product=([a-z]+);cap=([1-9][0-9]{0,5});period=(\d{4}-(?:0[1-9]|1[0-2]))$/
 
