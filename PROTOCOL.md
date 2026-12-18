@@ -1053,6 +1053,36 @@ reads it.
 - A postbox that cannot be reached changes nothing but what its own screen
   says of it (§1.1).
 
+### 13.6 Connecting
+
+A program can ask for a postbox itself, so that a person hands it nothing
+but a yes.
+
+1. The program opens a **reply box**: a postbox of its own by §13.1, under
+   a secret `r` it draws and keeps, on the relay of the app it asks.
+2. It gives the person a link to the app:
+
+   ```
+   <app>/connect#to=<reply box's pubkey>&relay=<relay address>&name=<name>
+   ```
+
+   `name` is what the program calls itself, one line of up to 20
+   characters; nobody vouches for it, and the app says so. What follows
+   `#` never reaches a server.
+3. The person opens it on the device they record with and says yes. The
+   device opens a postbox for the book they chose, or takes the one it has
+   (§13.1), and posts its address to the reply box by §13.4, sealed as a
+   posting is, its content exactly `{ "address": "<address of §13.1>" }`.
+   A device does nothing for a reply box on a relay other than its own.
+4. The program reads its reply box, keeps the address, and closes the reply
+   box (§13.1). A reply box not answered within a day is given up.
+
+A program that would post no more posts `{ "closes": true }` to the postbox,
+sealed as a posting. The device closes the postbox when it reads it, after
+whatever was posted with it is recorded, unless the postbox was handed over
+again since (`created_at` before that). The person can close it in the app
+as well.
+
 ## Appendix A: test vectors
 
 `packages/reference` holds the reference implementation of §3 (derivation,
