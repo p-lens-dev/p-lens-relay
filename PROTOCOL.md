@@ -1038,7 +1038,7 @@ Whatever happens, a poster answers within 60 seconds with one of:
 | `written` | the relay answered `OK true` | says so |
 | `posted` | it was asked what it posted before: the tallies it noted, on a day or lately | picks the one to set right |
 | `correct` | a field is wrong: which, and how to put it right | puts it right itself and posts again |
-| `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; a postbox that is closed, or full | asks the person once |
+| `ask` | only the person knows: a machine or parlor that may be several, named; an amount not said; a day said as today or yesterday between midnight and five in Japan, given as the business day counts it, to be written as a date; a postbox that is closed, or full | asks the person once |
 | `again` | no answer came, or the relay refused for now | posts the same again, under the same id |
 
 `written` is said where the posting passed every check the device makes of it
