@@ -968,6 +968,7 @@ forgotten once it is answered.
 | `machine` | a machine's name as a book writes it: its 型式名, or its name where it has none | where settled |
 | `parlor` | `{ "id", "name" }`, exactly as the parlor list has them | where settled |
 | `cabinetNumber` | up to 8 characters | where said |
+| `minutes` | how long it was played, whole minutes from 1 to 1,440 | where said |
 | `memo` | one line of up to 200 characters | where said |
 
 - A machine or a parlor that is not settled is left out, never guessed at;
@@ -985,7 +986,7 @@ told from a posting's by `corrects`, and has:
 |---|---|---|
 | `correctionId` | a UUIDv7 in its canonical form, the correction's own id | always |
 | `corrects` | the `playId` the tally was posted under | always |
-| `date`, `outlay`, `takings`, `machine`, `gameKind`, `parlor`, `cabinetNumber`, `memo` | what is so instead, as in §13.2 | where it is other than was said, one at least |
+| `date`, `outlay`, `takings`, `machine`, `gameKind`, `parlor`, `cabinetNumber`, `minutes`, `memo` | what is so instead, as in §13.2 | where it is other than was said, one at least |
 
 - `gameKind` is there with `machine`, and only with it.
 - A field left out stays as the book has it. A field cannot be emptied, nor
