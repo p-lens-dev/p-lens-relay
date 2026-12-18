@@ -969,12 +969,23 @@ forgotten once it is answered.
 | `parlor` | `{ "id", "name" }`, exactly as the parlor list has them | where settled |
 | `cabinetNumber` | up to 8 characters | where said |
 | `minutes` | how long it was played, whole minutes from 1 to 1,440 | where said |
+| `savingsDrawn` | tokens drawn from savings to play, whole, from 0 to 9,999,999 | where said |
+| `savingsDeposited` | tokens left at the finish and put into savings, the same | where said |
+| `savingsRedeemed` | tokens taken out of savings and exchanged with the rest, the same; their yen are in `takings` | where said |
+| `rental` | tokens ¥1,000 rented at the corner, whole, from 1 to 10,000 | with savings, and only with them |
+| `exchange` | tokens ¥100 of prizes took there, above 0 and up to 1,000, to six places at most | with savings, and only with them |
+| `exchangeFee` | a broker's fee taken off the exchange, in percent, above 0 and below 100, to two places at most | where said, with savings |
 | `memo` | one line of up to 200 characters | where said |
 
 - A machine or a parlor that is not settled is left out, never guessed at;
   what the person called it goes in `memo`.
-- Savings, rates and theoretical values have no field. A play that drew on
-  savings is recorded by hand.
+- `takings` is yen and the savings fields are tokens; tokens put into
+  savings are not in `takings`.
+- Savings are weighed by the terms they were moved on: at a parlor they are
+  its savings of the pool `rental` names, whose pool is opened with the
+  rate `exchange` says for the day if the book has none; at no parlor they
+  are savings the book does not keep, in yen at that exchange.
+- Theoretical values have no field.
 
 ### 13.3 A correction (4739)
 
@@ -986,9 +997,14 @@ told from a posting's by `corrects`, and has:
 |---|---|---|
 | `correctionId` | a UUIDv7 in its canonical form, the correction's own id | always |
 | `corrects` | the `playId` the tally was posted under | always |
-| `date`, `outlay`, `takings`, `machine`, `gameKind`, `parlor`, `cabinetNumber`, `minutes`, `memo` | what is so instead, as in §13.2 | where it is other than was said, one at least |
+| `date`, `outlay`, `takings`, `machine`, `gameKind`, `parlor`, `cabinetNumber`, `minutes`, the savings fields, `rental`, `exchange`, `exchangeFee`, `memo` | what is so instead, as in §13.2 | where it is other than was said, one at least |
 
 - `gameKind` is there with `machine`, and only with it.
+- `rental` and `exchange` are there wherever a savings field or a term is,
+  changed or not; a savings field left out stays as the book has it, and one
+  of 0 takes it away.
+- A tally that moved savings keeps its date, parlor and game: a correction
+  saying any of them is not made.
 - A field left out stays as the book has it. A field cannot be emptied, nor
   a tally removed: that is done in the app.
 - The `playId` is in the posting alone, which only the device can open, so
